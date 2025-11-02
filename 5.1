@@ -1,0 +1,70 @@
+const express = require("express");
+const mongoose = require("mongoose");
+
+const app = express();
+app.use(express.json());
+
+// --------------------------------
+// 1) CONNECT TO MONGODB
+// --------------------------------
+mongoose.connect("mongodb://127.0.0.1:27017/productdb", {
+  useNewUrlParser: true,
+  useUnifiedTopology: true
+})
+.then(() => console.log("✅ MongoDB Connected"))
+.catch(err => console.log(err));
+
+// --------------------------------
+// 2) PRODUCT SCHEMA & MODEL
+// --------------------------------
+const productSchema = new mongoose.Schema({
+  name: { type: String, required: true },
+  brand: String,
+  price: Number,
+  stock: Number,
+  description: String
+});
+
+const Product = mongoose.model("Product", productSchema);
+
+// --------------------------------
+// 3) CRUD ROUTES
+// --------------------------------
+
+// CREATE PRODUCT
+app.post("/product", async (req, res) => {
+  const product = await Product.create(req.body);
+  res.json({ message: "✅ Product Created", product });
+});
+
+// READ ALL PRODUCTS
+app.get("/product", async (req, res) => {
+  const products = await Product.find();
+  res.json(products);
+});
+
+// READ PRODUCT BY ID
+app.get("/product/:id", async (req, res) => {
+  const product = await Product.findById(req.params.id);
+  if (!product) return res.json({ message: "❌ Product Not Found" });
+  res.json(product);
+});
+
+// UPDATE PRODUCT
+app.put("/product/:id", async (req, res) => {
+  const updated = await Product.findByIdAndUpdate(req.params.id, req.body, { new: true });
+  if (!updated) return res.json({ message: "❌ Product Not Found" });
+  res.json({ message: "✅ Product Updated", updated });
+});
+
+// DELETE PRODUCT
+app.delete("/product/:id", async (req, res) => {
+  const deleted = await Product.findByIdAndDelete(req.params.id);
+  if (!deleted) return res.json({ message: "❌ Product Not Found" });
+  res.json({ message: "✅ Product Deleted", deleted });
+});
+
+// --------------------------------
+// 4) START SERVER
+// --------------------------------
+app.listen(3000, () => console.log("🚀 Server running: http://localhost:3000"));
